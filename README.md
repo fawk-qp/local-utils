@@ -31,8 +31,11 @@ Latest release: **https://github.com/fawk-qp/local-utils/releases/latest**
    - on a stock install, closes Antigravity if it is running, applies the patch,
      starts Antigravity again and opens a local thank-you page with links to the
      project on GitHub in the default browser;
-   - if the binary is already patched or unsupported, nothing is changed and the
-     window stays open (`Press Enter to exit...`) so the result can be read.
+   - if the binary is already patched, the same window offers to restore the
+     original Google-signed binary (type **R** and press Enter, or just Enter to
+     exit);
+   - if the binary is unsupported, nothing is changed and the window stays open
+     (`Press Enter to exit...`) so the result can be read.
 4. For manual control use the command line: `--interactive` starts guided mode
    (press **Enter** to patch, **R** + Enter to restore the original Google-signed
    binary from the verified `.orig` backup), and `--no-browser` disables the
@@ -317,7 +320,7 @@ code --install-extension dist/antigravity-clean-patch-1.0.0.vsix
 node --test test/        # or: npm test
 ```
 
-64 tests, no dependencies:
+65 tests, no dependencies:
 
 - `test/binary.test.cjs` - synthetic PE/ELF/Mach-O binaries with a real Go
   pclntab for x64 and ARM64; every gate, optional-gate handling, ambiguity
@@ -327,9 +330,9 @@ node --test test/        # or: npm test
 - `test/interactive.test.cjs` - guided mode: patch on Enter, cancel/
   unknown choice/EOF never write, restore on R + Enter, flag validation.
 - `test/auto.test.cjs` - automatic mode: no-prompt patch, stop + launch
-  request, thank-you page opens only after a change, local page contents and
-  links, browser opt-out, URL/file validation, running process shutdown, flag
-  validation.
+  request, already-patched restore prompt (R + Enter), thank-you page opens
+  only after a change, local page contents and links, browser opt-out,
+  URL/file validation, running process shutdown, flag validation.
 - `test/icon.test.cjs` - multi-size icon file and PE icon resources in
   `agpatch.exe` (other resources such as the SEA blob stay intact).
 - `test/gemini.test.cjs` - discovery, check/patch/restore, `--project`,
@@ -345,7 +348,7 @@ node --test test/        # or: npm test
 
 `test/exe.test.cjs` and the VSIX archive test skip themselves when their build
 artifact has not been generated; the GitHub Actions workflow builds the VSIX
-and `agpatch.exe` before running the suite, so all 64 tests run there.
+and `agpatch.exe` before running the suite, so all 65 tests run there.
 
 ## Verification
 

@@ -195,6 +195,46 @@ test('automatic mode: no browser when disabled, already patched, or failed', asy
   assert.equal(waits, 3);
 });
 
+test('automatic mode: already patched offers restore with R + Enter', async () => {
+  const restoreCalls = [];
+  const logs = [];
+  let waits = 0;
+  const restoreResult = {
+    command: 'restore', ok: true, status: 'stock', exitCode: 0,
+    targets: [{ status: 'stock', restored: true, changed: true, backup: 'b' }],
+  };
+  let code = await runAutomatic({ paths: ['X'] }, {
+    check: () => ({ command: 'check', ok: true, status: 'patched', exitCode: 0, targets: [{ kind: 'agy', path: 'X', status: 'patched' }] }),
+    askRestore: async () => 'R',
+    restore: async (options) => { restoreCalls.push(options); return restoreResult; },
+    waitForExit: async () => { waits += 1; },
+    print: (line = '') => logs.push(line),
+  });
+  assert.equal(code, 0);
+  assert.equal(restoreCalls.length, 1);
+  assert.deepEqual(restoreCalls[0].paths, ['X']);
+  assert.equal(restoreCalls[0].stop, true);
+  assert.equal(restoreCalls[0].launch, true);
+  assert.equal(restoreCalls[0].dryRun, false);
+  assert.equal(waits, 1);
+  assert.match(logs.join('\n'), /Already patched/);
+  assert.match(logs.join('\n'), /restored/);
+
+  // Just Enter exits without restoring.
+  const noCalls = [];
+  waits = 0;
+  code = await runAutomatic({ paths: ['X'] }, {
+    check: () => ({ command: 'check', ok: true, status: 'patched', exitCode: 0, targets: [{ kind: 'agy', path: 'X', status: 'patched' }] }),
+    askRestore: async () => '',
+    restore: async (options) => { noCalls.push(options); return restoreResult; },
+    waitForExit: async () => { waits += 1; },
+    print: () => {},
+  });
+  assert.equal(code, 0);
+  assert.equal(noCalls.length, 0);
+  assert.equal(waits, 1);
+});
+
 test('browser helper: platform commands and URL validation', () => {
   const calls = [];
   const fakeSpawn = (command, args, options) => {

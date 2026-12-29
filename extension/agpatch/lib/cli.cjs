@@ -561,24 +561,28 @@ function hasInteractiveTty() {
   return Boolean(process.stdin.isTTY && process.stdout.isTTY);
 }
 
-async function waitForEnter() {
-  if (!hasInteractiveTty()) return;
+async function askLine(promptText) {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   try {
-    await new Promise((resolve) => {
+    return await new Promise((resolve) => {
       let settled = false;
-      const finish = () => {
+      const finish = (answer) => {
         if (settled) return;
         settled = true;
         rl.close();
-        resolve();
+        resolve(answer === null || answer === undefined ? null : String(answer).trim());
       };
-      rl.question('Press Enter to exit...', finish);
-      rl.once('close', finish);
+      rl.question(promptText, finish);
+      rl.once('close', () => finish(null));
     });
   } finally {
     rl.close();
   }
+}
+
+async function waitForEnter() {
+  if (!hasInteractiveTty()) return;
+  await askLine('Press Enter to exit...');
 }
 
 async function runAutomatic(opts = {}, deps = {}) {
@@ -586,6 +590,7 @@ async function runAutomatic(opts = {}, deps = {}) {
   const print = deps.print || ((line = '') => console.log(line));
   const checkFn = deps.check || check;
   const patchFn = deps.patch || patch;
+  const restoreFn = deps.restore || restore;
   const openBrowserFn = deps.openBrowser || ((target) => {
     if (typeof target === 'string' && /^file:/i.test(target)) {
       try { return openFile(fileURLToPath(target)); } catch { return false; }
@@ -614,6 +619,36 @@ async function runAutomatic(opts = {}, deps = {}) {
   if (!canPatch) {
     if (targets.length > 0 && targets.every((t) => t.status === 'patched')) {
       print('Already patched. Nothing to do.');
+      const canRestore = targets.some((t) => t.path && listBackups(t.path).length > 0);
+      const askRestore = deps.askRestore || (canRestore && hasInteractiveTty()
+        ? () => askLine('Введите R и нажмите Enter, чтобы откатить патч, или просто Enter, чтобы выйти: ')
+        : null);
+      if (askRestore) {
+        const answer = await askRestore();
+        if (answer && ['r', 'restore', 'откат', 'откатить'].includes(answer.trim().toLowerCase())) {
+          print('');
+          let restoreResult;
+          try {
+            restoreResult = await restoreFn({
+              paths,
+              dryRun: false,
+              stop: true,
+              launch: true,
+              waitFor: null,
+              waitTimeout: 120,
+              log: (msg) => print(msg),
+            });
+          } catch (err) {
+            console.error(`agpatch-clean: unexpected error: ${err && err.stack ? err.stack : err}`);
+            return 1;
+          }
+          restoreResult.version = VERSION;
+          const restoreText = renderBinary(restoreResult, {});
+          if (restoreText) print(restoreText);
+          await waitForExitFn();
+          return typeof restoreResult.exitCode === 'number' ? restoreResult.exitCode : restoreResult.ok ? 0 : 1;
+        }
+      }
       await waitForExitFn();
       return 0;
     }
