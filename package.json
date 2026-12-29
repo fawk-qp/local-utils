@@ -1,0 +1,35 @@
+{
+  "name": "agpatch-clean",
+  "version": "1.0.0",
+  "description": "Client-side region-check patcher for Antigravity language_server, agy and @google/gemini-cli",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fawk-qp/local-utils.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fawk-qp/local-utils/issues"
+  },
+  "homepage": "https://github.com/fawk-qp/local-utils#readme",
+  "type": "commonjs",
+  "bin": {
+    "agpatch": "bin/agpatch.cjs",
+    "agpatch-clean": "bin/agpatch.cjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "check": "node bin/agpatch.cjs --check",
+    "build:vsix": "node scripts/build-vsix.cjs",
+    "build:exe": "node scripts/build-exe.cjs"
+  }
+}

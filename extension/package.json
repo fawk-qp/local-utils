@@ -1,0 +1,58 @@
+{
+  "name": "antigravity-clean-patch",
+  "displayName": "Antigravity Clean Patch",
+  "description": "Client-side region-check patch for Antigravity (language_server / agy). Plain JavaScript, no bundled executables, no telemetry, no external links.",
+  "version": "1.0.0",
+  "publisher": "agpatch-clean",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "antigravity",
+    "region",
+    "patch"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "agpatchClean.apply",
+        "title": "Antigravity Clean Patch: Apply Patch"
+      },
+      {
+        "command": "agpatchClean.check",
+        "title": "Antigravity Clean Patch: Check Status"
+      },
+      {
+        "command": "agpatchClean.restore",
+        "title": "Antigravity Clean Patch: Restore Original"
+      },
+      {
+        "command": "agpatchClean.showLog",
+        "title": "Antigravity Clean Patch: Show Log"
+      }
+    ],
+    "configuration": {
+      "title": "Antigravity Clean Patch",
+      "properties": {
+        "agpatchClean.path": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the language_server (or agy) binary or a directory. Leave empty for auto-detection."
+        },
+        "agpatchClean.autoCheck": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check the patch status when the editor starts."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+# Build outputs (published through GitHub Releases by the workflow)
+/agpatch
+/agpatch.exe
+/dist/
+/release/
+*.tmp
+*.agpatch-clean.*
+*.orig
+
+# Dependencies and local tooling
+node_modules/
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
