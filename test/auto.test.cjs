@@ -96,7 +96,7 @@ test('automatic mode: flag validation', () => {
   assert.match(r.stderr, /cannot be combined/);
 });
 
-test('automatic mode: requests stop + launch and opens GitHub only after a change', async () => {
+test('automatic mode: requests stop + launch and opens the thank-you page only after a change', async () => {
   const logs = [];
   const calls = [];
   const opened = [];

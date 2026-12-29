@@ -39,7 +39,7 @@ Latest release: **https://github.com/fawk-qp/local-utils/releases/latest**
 4. For manual control use the command line: `--interactive` starts guided mode
    (press **Enter** to patch, **R** + Enter to restore the original Google-signed
    binary from the verified `.orig` backup), and `--no-browser` disables the
-   GitHub page.
+   thank-you page.
 
 Windows SmartScreen may warn about an unknown publisher because the executable
 is not code-signed. Choose **More info -> Run anyway** (or build the exe
@@ -52,8 +52,8 @@ Run from the repository root:
 
 ```powershell
 # Standalone Windows executable (embedded Node runtime, nothing else to install)
-.\agpatch.exe                    # automatic mode: stop, patch, start, open GitHub
-.\agpatch.exe --no-browser       # same, without opening the GitHub page
+.\agpatch.exe                    # automatic mode: stop, patch, start, open thank-you page
+.\agpatch.exe --no-browser       # same, without opening the thank-you page
 .\agpatch.exe --check            # scan only: exit 2 = stock, 0 = already patched
 .\agpatch.exe --dry-run          # show what would change
 .\agpatch.exe --stop             # stop Antigravity/language_server/agy, then patch
@@ -224,7 +224,7 @@ binary that was patched by the old agpatch, and vice versa.
 | `--no-stop` | Never stop processes (default) |
 | `--launch` | Start Antigravity after a successful patch/restore |
 | `--no-launch` | Do not start anything (default) |
-| `--auto` | Automatic mode: stop Antigravity if running, patch, start it again, open GitHub |
+| `--auto` | Automatic mode: stop Antigravity if running, patch, start it again, open thank-you page |
 | `--no-browser` | Do not open the thank-you page after automatic patching (`AGPATCH_NO_BROWSER=1`) |
 | `--interactive` | Guided mode: asks before patch/restore |
 | `--no-interactive` | Disable automatic/guided mode |
