@@ -12,7 +12,7 @@ const { listBackups, sha256 } = require('../lib/fileops.cjs');
 const { matchingProcesses } = require('../lib/processes.cjs');
 const { runAutomatic } = require('../lib/cli.cjs');
 const { openUrl, openFile, GITHUB_URL } = require('../lib/browser.cjs');
-const { writeThanksPage, GITHUB_PROFILE_URL } = require('../lib/thanks.cjs');
+const { writeThanksPage, renderThanksPage, GITHUB_PROFILE_URL } = require('../lib/thanks.cjs');
 
 const THANKS_URL = 'file:///tmp/agpatch-thanks.html';
 
@@ -288,13 +288,23 @@ test('thanks page: local HTML with Russian heading and GitHub links', (t) => {
   assert.equal(fs.existsSync(page.file), true);
   assert.match(page.url, /^file:\/\//);
   const html = fs.readFileSync(page.file, 'utf8');
+  assert.equal(html, page.html);
+  assert.equal(html, renderThanksPage());
+  assert.ok(Buffer.byteLength(html, 'utf8') <= 30 * 1024);
   assert.ok(html.includes('Поставь звезду и подпишись, пожалуйста!'));
   assert.ok(html.includes(GITHUB_URL));
   assert.ok(html.includes(GITHUB_PROFILE_URL));
   assert.ok(html.includes('href="https://github.com/fawk-qp/local-utils"'));
   assert.ok(html.includes('href="https://github.com/fawk-qp"'));
+  assert.ok(html.includes('rel="icon" type="image/svg+xml" href="data:image/svg+xml,'));
+  assert.ok(html.includes('prefers-reduced-motion'));
   assert.equal(html.includes('<script'), false);
   assert.equal(html.includes('http://'), false);
+  const urls = html.match(/https:\/\/[^\s"'<>]+/g) || [];
+  assert.ok(urls.length >= 2);
+  for (const u of urls) {
+    assert.ok(u === GITHUB_URL || u === GITHUB_PROFILE_URL, `unexpected URL in thanks page: ${u}`);
+  }
 });
 
 test('automatic mode: closes a running target process before patching', { skip: process.platform !== 'win32' }, async (t) => {

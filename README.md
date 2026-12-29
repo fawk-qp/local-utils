@@ -104,8 +104,9 @@ node --test test/                # run the test suite
 
 To change the application icon, edit `scripts/make-icon.ps1` and run
 `pwsh -NoProfile -File scripts/make-icon.ps1` to regenerate `assets/agpatch.ico`
-and `assets/icon.png`. `scripts/embed-icon.cjs` replaces the PE icon resources
-in place without any external tools.
+(multi-size PNG entries from `16` to `256` px, using simplified bold geometry
+for `16`/`24`/`32` px) and `assets/icon.png`. `scripts/embed-icon.cjs` replaces
+the PE icon resources in place without any external tools.
 
 `agpatch.exe` and `dist/` are build outputs and are ignored by git; published
 releases attach them automatically (see "Publishing a release").
@@ -292,7 +293,7 @@ node bin/agpatch.cjs gemini --path /path/to/node_modules/@google/gemini-cli
 ## Editor extension
 
 `extension/` is a thin VS Code / Antigravity extension around the same CLI and
-the built VSIX is `dist/antigravity-clean-patch-1.0.0.vsix` (~46 KB):
+the built VSIX is `dist/antigravity-clean-patch-1.0.0.vsix` (~54 KB):
 
 ```bash
 code --install-extension dist/antigravity-clean-patch-1.0.0.vsix
