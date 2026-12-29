@@ -270,17 +270,18 @@ test('VSIX archive: valid zip, source-only contents, manifest matches package.js
   for (const needle of ['openExternal', 't.me', 'node:http', "require('http')", "require('https')", 'require("http")', 'require("https")']) {
     assert.equal(allBundledSources.includes(needle), false, `unexpected ${needle} in extension code`);
   }
-  // The only URL allowed in the bundled CLI is the project page opened by
-  // automatic mode (lib/browser.cjs); the extension commands never start it.
+  // The only URLs allowed in the bundled CLI are the GitHub links placed on
+  // the local thank-you page (lib/thanks.cjs); extension commands never open it.
   const extensionSources = entries
     .filter((e) => (e.name.startsWith('extension/out/') || e.name.startsWith('extension/agpatch/'))
-      && e.name !== 'extension/agpatch/lib/browser.cjs')
+      && e.name !== 'extension/agpatch/lib/thanks.cjs')
     .map((e) => e.data.toString('utf8')).join('\n');
   for (const needle of ['http://', 'https://']) {
     assert.equal(extensionSources.includes(needle), false, `unexpected ${needle} in extension code`);
   }
-  const browserSource = byName['extension/agpatch/lib/browser.cjs'].toString('utf8');
-  assert.equal((browserSource.match(/https?:\/\//g) || []).length, 1);
+  const thanksSource = byName['extension/agpatch/lib/thanks.cjs'].toString('utf8');
+  assert.ok(thanksSource.includes('https://github.com/fawk-qp/local-utils'));
+  assert.ok(thanksSource.includes('https://github.com/fawk-qp'));
   assert.match(byName['extension/out/extension.js'].toString('utf8'), /showWarningMessage/);
   // Sanity: hash is stable for the checked-in build.
   assert.equal(crypto.createHash('sha256').update(zipBuf).digest('hex').length, 64);

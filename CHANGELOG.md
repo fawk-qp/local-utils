@@ -8,6 +8,7 @@
 - `.orig` backups, atomic writes, post-write verification and restore.
 - VS Code / Antigravity extension (`antigravity-clean-patch-1.0.0.vsix`), built without npm dependencies.
 - Standalone Windows `agpatch.exe` built from the same sources with Node.js SEA (no Node.js needed to run).
-- Automatic mode for double-click use: closes Antigravity if it is running, patches, starts Antigravity again and opens the project page on GitHub (`--no-browser` disables the page).
+- Custom application icon for `agpatch.exe` (star and orbit), embedded into the PE resources by `scripts/embed-icon.cjs`.
+- Automatic mode for double-click use: closes Antigravity if it is running, patches, starts Antigravity again and opens a local thank-you page with GitHub links in the default browser (`--no-browser` disables the page).
 - Guided mode (`--interactive`) asks before patch/restore, stops Antigravity only after confirmation and keeps the window open.
 - GitHub Actions builds the VSIX and `agpatch.exe`, runs the test suite and attaches release assets plus `SHA256SUMS.txt` on `v*` tags.

@@ -11,7 +11,10 @@ const { makeTmpDir, runCli, body } = require('./helpers/common.cjs');
 const { listBackups, sha256 } = require('../lib/fileops.cjs');
 const { matchingProcesses } = require('../lib/processes.cjs');
 const { runAutomatic } = require('../lib/cli.cjs');
-const { openUrl, GITHUB_URL } = require('../lib/browser.cjs');
+const { openUrl, openFile, GITHUB_URL } = require('../lib/browser.cjs');
+const { writeThanksPage, GITHUB_PROFILE_URL } = require('../lib/thanks.cjs');
+
+const THANKS_URL = 'file:///tmp/agpatch-thanks.html';
 
 function stockAgy() {
   return buildGoBinary({
@@ -98,12 +101,14 @@ test('automatic mode: requests stop + launch and opens GitHub only after a chang
   const calls = [];
   const opened = [];
   let waits = 0;
+  let pages = 0;
   const code = await runAutomatic({ paths: ['X'] }, {
     check: () => ({ command: 'check', ok: false, status: 'stock', exitCode: 2, targets: [{ kind: 'agy', path: 'X', status: 'stock' }] }),
     patch: async (options) => {
       calls.push(options);
       return { command: 'patch', ok: true, status: 'patched', exitCode: 0, targets: [{ kind: 'agy', path: 'X', changed: true, status: 'patched' }] };
     },
+    createThanksPage: () => { pages += 1; return { file: 'X', url: THANKS_URL, html: '' }; },
     openBrowser: (url) => { opened.push(url); return true; },
     waitForExit: async () => { waits += 1; },
     print: (line = '') => logs.push(line),
@@ -115,16 +120,31 @@ test('automatic mode: requests stop + launch and opens GitHub only after a chang
   assert.equal(calls[0].backup, true);
   assert.equal(calls[0].noResign, false);
   assert.equal(calls[0].dryRun, false);
-  assert.deepEqual(opened, [GITHUB_URL]);
+  assert.equal(pages, 1);
+  assert.deepEqual(opened, [THANKS_URL]);
   assert.match(logs.join('\n'), /star the project on GitHub/);
   assert.equal(waits, 0);
+
+  // If the local page cannot be created, the repository is opened directly.
+  const fallback = [];
+  const fallbackCode = await runAutomatic({ paths: ['X'] }, {
+    check: () => ({ command: 'check', status: 'stock', exitCode: 2, targets: [{ kind: 'agy', status: 'stock' }] }),
+    patch: async () => ({ command: 'patch', ok: true, status: 'patched', exitCode: 0, targets: [{ changed: true }] }),
+    createThanksPage: () => { throw new Error('disk full'); },
+    openBrowser: (url) => { fallback.push(url); return true; },
+    print: () => {},
+  });
+  assert.equal(fallbackCode, 0);
+  assert.deepEqual(fallback, [GITHUB_URL]);
 });
 
 test('automatic mode: no browser when disabled, already patched, or failed', async () => {
   const opened = [];
   let waits = 0;
   let patchCalls = 0;
+  let pages = 0;
   const commonDeps = {
+    createThanksPage: () => { pages += 1; return { file: 'X', url: THANKS_URL, html: '' }; },
     openBrowser: (url) => { opened.push(url); return true; },
     waitForExit: async () => { waits += 1; },
     print: () => {},
@@ -138,6 +158,7 @@ test('automatic mode: no browser when disabled, already patched, or failed', asy
   });
   assert.equal(code, 0);
   assert.equal(patchCalls, 1);
+  assert.equal(pages, 0);
   assert.deepEqual(opened, []);
   assert.equal(waits, 0);
 
@@ -196,6 +217,44 @@ test('browser helper: platform commands and URL validation', () => {
   assert.equal(openUrl('javascript:alert(1)', { platform: 'win32', spawn: fakeSpawn }), false);
   assert.equal(openUrl('https://example.com/" onmouseover="x', { platform: 'win32', spawn: fakeSpawn }), false);
   assert.equal(openUrl(GITHUB_URL, { platform: 'linux', spawn: () => { throw new Error('boom'); } }), false);
+
+  // Local files are opened through file:// URLs, missing paths are rejected.
+  const dir = makeTmpDir('agpatch-openfile-');
+  try {
+    const page = path.join(dir, 'thanks page.html');
+    fs.writeFileSync(page, '<h1>ok</h1>', 'utf8');
+    const fileCalls = [];
+    const fakeSpawn2 = (command, args, options) => {
+      fileCalls.push({ command, args, options });
+      return { on() {}, unref() {} };
+    };
+    assert.equal(openFile(page, { platform: 'win32', spawn: fakeSpawn2 }), true);
+    assert.equal(openFile(page, { platform: 'darwin', spawn: fakeSpawn2 }), true);
+    assert.equal(openFile(page, { platform: 'linux', spawn: fakeSpawn2 }), true);
+    assert.match(fileCalls[0].args[4], /^file:\/\/\/.*thanks%20page\.html$/);
+    assert.equal(fileCalls[1].command, 'open');
+    assert.equal(fileCalls[2].command, 'xdg-open');
+    assert.equal(openFile(path.join(dir, 'missing.html'), { platform: 'linux', spawn: fakeSpawn2 }), false);
+    assert.equal(openFile(dir, { platform: 'linux', spawn: fakeSpawn2 }), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('thanks page: local HTML with Russian heading and GitHub links', (t) => {
+  const dir = makeTmpDir('agpatch-thanks-');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const page = writeThanksPage({ dir });
+  assert.equal(fs.existsSync(page.file), true);
+  assert.match(page.url, /^file:\/\//);
+  const html = fs.readFileSync(page.file, 'utf8');
+  assert.ok(html.includes('Поставь звезду и подпишись, пожалуйста!'));
+  assert.ok(html.includes(GITHUB_URL));
+  assert.ok(html.includes(GITHUB_PROFILE_URL));
+  assert.ok(html.includes('href="https://github.com/fawk-qp/local-utils"'));
+  assert.ok(html.includes('href="https://github.com/fawk-qp"'));
+  assert.equal(html.includes('<script'), false);
+  assert.equal(html.includes('http://'), false);
 });
 
 test('automatic mode: closes a running target process before patching', { skip: process.platform !== 'win32' }, async (t) => {

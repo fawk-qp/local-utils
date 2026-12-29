@@ -10,8 +10,9 @@
 
 1. Download `agpatch.exe` (optional: verify its SHA-256 against `SHA256SUMS.txt`).
 2. Double-click `agpatch.exe`. It scans the installed binary, closes Antigravity
-   if it is running, applies the patch, starts Antigravity again and opens the
-   project page on GitHub. Pass `--no-browser` to skip opening the page.
+   if it is running, applies the patch, starts Antigravity again and opens a
+   local thank-you page with GitHub links in the default browser. Pass
+   `--no-browser` to skip opening the page.
 3. Guided mode: run `agpatch.exe --interactive` to choose patch or restore
    manually. To roll back from the command line, close Antigravity and run
    `agpatch.exe --restore`.

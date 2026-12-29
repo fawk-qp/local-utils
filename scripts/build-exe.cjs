@@ -18,6 +18,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
+const { embedIcon } = require('./embed-icon.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -111,6 +112,12 @@ function build() {
       throw new Error(`node --build-sea exited with ${res.status}${hint}: ${detail}`);
     }
     if (!fs.existsSync(tmpOut)) throw new Error('node --build-sea finished without producing an executable');
+
+    if (process.platform === 'win32') {
+      const icoPath = path.join(ROOT, 'assets', 'agpatch.ico');
+      if (!fs.existsSync(icoPath)) throw new Error(`icon not found: ${icoPath} (run scripts/make-icon.ps1)`);
+      embedIcon(tmpOut, icoPath);
+    }
 
     fs.mkdirSync(path.dirname(target), { recursive: true });
     const staging = `${target}.tmp-${process.pid}`;

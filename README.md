@@ -10,8 +10,8 @@ Written in plain JavaScript (Node.js `>= 18`, no npm dependencies). The optional
 `agpatch.exe` is built from the same sources with Node's built-in SEA builder
 (`scripts/build-exe.cjs`). There is no network code and no telemetry; files are
 changed only after checking the Go function layout of every patch site. After a
-successful automatic patch the project page on GitHub is opened in the default
-browser (can be disabled with `--no-browser`).
+successful automatic patch a local thank-you page with links to the project on
+GitHub is opened in the default browser (can be disabled with `--no-browser`).
 
 > This tool only changes client-side checks. Google still verifies the account,
 > project and location on its servers for real API calls; nothing here bypasses
@@ -29,8 +29,8 @@ Latest release: **https://github.com/fawk-qp/local-utils/releases/latest**
 3. Double-click `agpatch.exe`. It starts in **automatic mode**:
    - shows the current state of the Antigravity binary (stock / patched / unsupported);
    - on a stock install, closes Antigravity if it is running, applies the patch,
-     starts Antigravity again and opens the project page on GitHub in the
-     default browser;
+     starts Antigravity again and opens a local thank-you page with links to the
+     project on GitHub in the default browser;
    - if the binary is already patched or unsupported, nothing is changed and the
      window stays open (`Press Enter to exit...`) so the result can be read.
 4. For manual control use the command line: `--interactive` starts guided mode
@@ -82,7 +82,7 @@ Or directly: `node bin/agpatch.cjs [options]`, or `npm link` to get an
 `agpatch` command. `node bin/agpatch.cjs --help` lists everything.
 
 Automatic mode stops Antigravity if it is running, patches the binary, starts
-Antigravity again and opens the project page on GitHub. Outside automatic mode
+Antigravity again and opens a local thank-you page with GitHub links. Outside automatic mode
 (and unless `--stop` / `--launch` are passed), the CLI never stops running
 processes and never launches the application. Auto-discovery looks in the
 standard Antigravity / agy install locations; `--path FILE_OR_DIR` (editable,
@@ -95,9 +95,14 @@ build the standalone executable (the built exe embeds its own Node.js runtime).
 
 ```powershell
 node scripts/build-vsix.cjs      # rebuilds dist/antigravity-clean-patch-1.0.0.vsix + extension/agpatch/
-node scripts/build-exe.cjs       # bundles bin/ + lib/ into agpatch.exe via Node SEA
+node scripts/build-exe.cjs       # bundles bin/ + lib/ into agpatch.exe via Node SEA + embeds assets/agpatch.ico
 node --test test/                # run the test suite
 ```
+
+To change the application icon, edit `scripts/make-icon.ps1` and run
+`pwsh -NoProfile -File scripts/make-icon.ps1` to regenerate `assets/agpatch.ico`
+and `assets/icon.png`. `scripts/embed-icon.cjs` replaces the PE icon resources
+in place without any external tools.
 
 `agpatch.exe` and `dist/` are build outputs and are ignored by git; published
 releases attach them automatically (see "Publishing a release").
@@ -217,7 +222,7 @@ binary that was patched by the old agpatch, and vice versa.
 | `--launch` | Start Antigravity after a successful patch/restore |
 | `--no-launch` | Do not start anything (default) |
 | `--auto` | Automatic mode: stop Antigravity if running, patch, start it again, open GitHub |
-| `--no-browser` | Do not open the GitHub page after automatic patching (`AGPATCH_NO_BROWSER=1`) |
+| `--no-browser` | Do not open the thank-you page after automatic patching (`AGPATCH_NO_BROWSER=1`) |
 | `--interactive` | Guided mode: asks before patch/restore |
 | `--no-interactive` | Disable automatic/guided mode |
 | `--wait-for PID\|NAME` | Wait for a PID or process name to exit before patching |
@@ -243,8 +248,8 @@ and `targets[]`; patch/restore targets carry `changed`, `backup`,
 
 - Automatic mode (double-click / `--auto`) stops matching processes when a
   target needs to be written, patches the binary, starts Antigravity again and
-  opens the project page on GitHub. `--no-browser` or `AGPATCH_NO_BROWSER=1`
-  skips the browser.
+  opens a local thank-you page with GitHub links. `--no-browser` or
+  `AGPATCH_NO_BROWSER=1` skips the browser.
 - Outside automatic mode the default is safe: if `language_server` is running
   and holds the file, the patch fails with a clear message and changes nothing.
 - `--stop` explicitly kills matching processes (`Antigravity.exe`,
@@ -312,7 +317,7 @@ code --install-extension dist/antigravity-clean-patch-1.0.0.vsix
 node --test test/        # or: npm test
 ```
 
-61 tests, no dependencies:
+64 tests, no dependencies:
 
 - `test/binary.test.cjs` - synthetic PE/ELF/Mach-O binaries with a real Go
   pclntab for x64 and ARM64; every gate, optional-gate handling, ambiguity
@@ -322,8 +327,11 @@ node --test test/        # or: npm test
 - `test/interactive.test.cjs` - guided mode: patch on Enter, cancel/
   unknown choice/EOF never write, restore on R + Enter, flag validation.
 - `test/auto.test.cjs` - automatic mode: no-prompt patch, stop + launch
-  request, GitHub page opens only after a change, browser opt-out, URL
-  validation, running process shutdown, flag validation.
+  request, thank-you page opens only after a change, local page contents and
+  links, browser opt-out, URL/file validation, running process shutdown, flag
+  validation.
+- `test/icon.test.cjs` - multi-size icon file and PE icon resources in
+  `agpatch.exe` (other resources such as the SEA blob stay intact).
 - `test/gemini.test.cjs` - discovery, check/patch/restore, `--project`,
   `.mjs`, multi-file mixed states, syntax-error rollback, CLI integration.
 - `test/targets.test.cjs` - target classification and `--path` resolution.
@@ -337,7 +345,7 @@ node --test test/        # or: npm test
 
 `test/exe.test.cjs` and the VSIX archive test skip themselves when their build
 artifact has not been generated; the GitHub Actions workflow builds the VSIX
-and `agpatch.exe` before running the suite, so all 61 tests run there.
+and `agpatch.exe` before running the suite, so all 64 tests run there.
 
 ## Verification
 
@@ -394,9 +402,10 @@ Covered only by synthetic fixtures so far:
 
 This version keeps the same patch sites, Gemini marker and backup format, but
 is readable JavaScript (~130 KB CLI plus ~19 KB extension). `agpatch.exe` is
-built from the same sources with `node --build-sea`, without Telegram or
-network code. Automatic mode stops Antigravity if needed, restarts it after
-patching and opens the project's GitHub page; plain CLI commands touch
+built from the same sources with `node --build-sea`, with an embedded
+application icon (`assets/agpatch.ico`), without Telegram or network code.
+Automatic mode stops Antigravity if needed, restarts it after patching and
+opens a local thank-you page with GitHub links; plain CLI commands touch
 processes only with explicit flags. Every write is verified with rollback.
 
 ## Publishing a release
@@ -428,10 +437,15 @@ local-utils/
     signing.cjs             macOS ad-hoc re-signing
     fileops.cjs             backups, atomic writes, hashing
     cli.cjs                 argument parsing, automatic/guided modes and output
-    browser.cjs             opens the project GitHub page after automatic patching
+    browser.cjs             opens URLs and local pages in the default browser
+    thanks.cjs              local thank-you page HTML with GitHub links
   extension/                editor extension (plain JS, no build step)
+  assets/agpatch.ico        multi-size application icon (source: scripts/make-icon.ps1)
+  assets/icon.png           256px icon preview
   scripts/build-vsix.cjs    dependency-free VSIX packer
   scripts/build-exe.cjs     dependency-free SEA bundler for agpatch.exe
+  scripts/embed-icon.cjs    in-place PE icon resource replacer
+  scripts/make-icon.ps1     icon generator (Windows, System.Drawing)
   test/                     node --test suite (synthetic + optional exe/real binary)
   .github/workflows/        CI + automatic GitHub Release on v* tags
   CHANGELOG.md              release notes

@@ -1,17 +1,16 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { spawn } = require('child_process');
-
-const GITHUB_URL = 'https://github.com/fawk-qp/local-utils';
+const { pathToFileURL } = require('url');
+const { GITHUB_URL } = require('./thanks.cjs');
 
 function isSafeUrl(url) {
   return /^https?:\/\/[^\s"'<>]+$/i.test(String(url));
 }
 
-/** Open an http(s) URL in the default browser. Returns true if a launch was attempted. */
-function openUrl(url, options = {}) {
-  const target = String(url);
-  if (!isSafeUrl(target)) return false;
+function launchTarget(target, options = {}) {
   const platform = options.platform || process.platform;
   const spawnFn = options.spawn || spawn;
 
@@ -38,4 +37,23 @@ function openUrl(url, options = {}) {
   }
 }
 
-module.exports = { openUrl, isSafeUrl, GITHUB_URL };
+/** Open an http(s) URL in the default browser. Returns true if a launch was attempted. */
+function openUrl(url, options = {}) {
+  const target = String(url);
+  if (!isSafeUrl(target)) return false;
+  return launchTarget(target, options);
+}
+
+/** Open an existing local file in the default browser/application. */
+function openFile(filePath, options = {}) {
+  if (!filePath) return false;
+  const resolved = path.resolve(String(filePath));
+  try {
+    if (!fs.statSync(resolved).isFile()) return false;
+  } catch {
+    return false;
+  }
+  return launchTarget(pathToFileURL(resolved).href, options);
+}
+
+module.exports = { openUrl, openFile, isSafeUrl, launchTarget, GITHUB_URL };
